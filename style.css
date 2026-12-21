@@ -1,0 +1,1169 @@
+/* Kniffel-Blatt: Aussehen der Seite. Hell und Dunkel über prefers-color-scheme.
+   Zielgerät: iPad Pro 13 Zoll quer (1376 × 1032 Punkte), alles ohne Scrollen sichtbar,
+   auch im Browser mit Leisten (ab etwa 846 Punkten Höhe, dann im kompakten Maß).
+   Bewegungen nur, wenn „Bewegung reduzieren“ aus ist (ganz unten). */
+
+:root {
+  --hintergrund: #ece8e0;
+  --hintergrund-oben: #f5f2ec;
+  --flaeche: #ffffff;
+  --zelle: #f6f4ef;
+  --zelle-rand: #e4dfd5;
+  --text: #2a2926;
+  --text-ruhig: #69645b;
+  --linie: #dcd6cb;
+  --summe: #f1eee8;
+  --endsumme: #e2ede6;
+  --endsumme-text: #1d4a33;
+  --akzent: #3d6b52;
+  --akzent-dunkel: #2f5641;
+  --akzent-text: #ffffff;
+  --akzent-hell: #e1ede5;
+  --band: rgba(61, 107, 82, 0.09);
+  --band-rand: rgba(61, 107, 82, 0.22);
+  --gestrichen: #8d887f;
+  --gold: #c9971a;
+  --gold-flaeche: #f7ebc6;
+  --gold-text: #6e5200;
+  --fehler: #c62828;
+  --auswahl-flaeche: #ffffff;
+  --knopf-leer: #efece6;
+  --knopf-rand: #ddd7cc;
+  --schatten-karte: 0 1px 2px rgba(40, 32, 20, 0.06), 0 12px 32px rgba(40, 32, 20, 0.09);
+  --schatten-fenster: 0 2px 6px rgba(0, 0, 0, 0.08), 0 24px 60px rgba(0, 0, 0, 0.28);
+  --abdunkeln: rgba(28, 24, 18, 0.42);
+  --kopfleiste-hoehe: 56px;
+  --zeile-summe: 24px;
+  --zeile-endsumme: 36px;
+  --rand-blatt: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hintergrund: #141312;
+    --hintergrund-oben: #1e1d1b;
+    --flaeche: #232220;
+    --zelle: #2c2b28;
+    --zelle-rand: #3a3834;
+    --text: #ece9e3;
+    --text-ruhig: #a9a49b;
+    --linie: #3c3a36;
+    --summe: #2a2926;
+    --endsumme: #1f3a2c;
+    --endsumme-text: #c4e6d1;
+    --akzent: #72b18f;
+    --akzent-dunkel: #5e9c7b;
+    --akzent-text: #0f2118;
+    --akzent-hell: #24392d;
+    --band: rgba(114, 177, 143, 0.11);
+    --band-rand: rgba(114, 177, 143, 0.3);
+    --gestrichen: #9b978f;
+    --gold: #e2b440;
+    --gold-flaeche: #3e3316;
+    --gold-text: #f4d47c;
+    --fehler: #ef6b6b;
+    --auswahl-flaeche: #2a2927;
+    --knopf-leer: #34322e;
+    --knopf-rand: #46433d;
+    --schatten-karte: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.35);
+    --schatten-fenster: 0 2px 6px rgba(0, 0, 0, 0.3), 0 24px 60px rgba(0, 0, 0, 0.55);
+    --abdunkeln: rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* Kompaktes Maß für niedrige Fenster (Browser mit Leisten): alles bleibt ohne Scrollen. */
+@media (max-height: 900px) {
+  :root {
+    --kopfleiste-hoehe: 50px;
+    --zeile-summe: 20px;
+    --zeile-endsumme: 28px;
+    --rand-blatt: 3px;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* Versteckte Elemente bleiben versteckt, auch wenn eine Klasse display setzt */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  font-family: system-ui, -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html { background: var(--hintergrund); }
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(130% 70% at 50% 0%, var(--hintergrund-oben) 0%, var(--hintergrund) 75%) fixed;
+}
+
+button { font-family: inherit; }
+
+/* Kleine Symbole in Knöpfen: Strichzeichnungen in der Textfarbe */
+.symbol {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* user-select: none nur dort, wo Scribble nicht hineinschreiben soll:
+   Feldnamen, Summen, Kopf und Knöpfe. Auf den Eingabefeldern (#blatt,
+   .raster, #spiel, body) darf es nicht liegen, sonst schreibt Kritzeln
+   in Safari nicht hinein. K19: #startseite liegt nicht in dieser Liste –
+   darin stehen die Namensfelder; user-select: none darf weder auf
+   Eingabefeldern noch auf ihren Eltern liegen. Auf der Startseite gilt es
+   nur auf Titel, Nummern, Hinweis und Knöpfen (siehe unten). */
+.feldname, .summenname, .summenzelle, .kopf, .kopf-knopf, .spalten-band,
+.stepper, .extra-wert, #kopfleiste, #speicher-hinweis,
+#auswahl, #neu, #archiv, #sieger {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* K19: Startseite – user-select: none nur auf Titel, Nummern, Hinweis und
+   Knöpfe, nicht auf #startseite selbst und nicht auf die Namensfelder. */
+#start-kopf, #start-titel, #start-unter, #start-defekt, .start-nummer,
+.start-verschieben, .start-entfernen, #start-hinzufuegen, #start-los, #start-fruehere {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- Kopfleiste über dem Blatt ---------- */
+#spiel[hidden], #startseite[hidden] { display: none; }
+
+#kopfleiste {
+  height: var(--kopfleiste-hoehe);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding:
+    0 calc(14px + env(safe-area-inset-right))
+    0 calc(14px + env(safe-area-inset-left));
+  -webkit-tap-highlight-color: transparent;
+}
+#kopf-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.logo { display: block; flex: 0 0 auto; }
+#kopf-logo { width: 30px; height: 30px; }
+/* Lange Meldungen dürfen auf zwei Zeilen umbrechen, erst danach wird gekürzt. */
+#am-zug-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+/* Kurzer Hinweis in der Kopfleiste (Kritzeln): Fehler rot, sonst normal */
+#am-zug-text.fehler-hinweis { color: var(--fehler); }
+
+#kopf-knoepfe { display: flex; gap: 8px; flex: 0 0 auto; }
+#kopf-knoepfe button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 12px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 1px rgba(40, 32, 20, 0.05);
+  -webkit-tap-highlight-color: transparent;
+}
+#kopf-knoepfe button:disabled { opacity: 0.4; }
+#kopf-knoepfe #ergebnis { color: var(--gold-text); background: var(--gold-flaeche); border-color: transparent; }
+.knopf-texte { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+#ruegaengig-schritt {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text-ruhig);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ruegaengig-schritt:empty { display: none; }
+
+/* Speicher-Hinweis: oben, dauerhaft klein */
+#speicher-hinweis {
+  padding: 4px 12px;
+  font-size: 16px;
+  color: var(--text-ruhig);
+  text-align: center;
+}
+
+/* ---------- Das Blatt ---------- */
+/* Füllt die Höhe unter der Kopfleiste, Ränder mit Rücksicht auf die Aussparungen des iPads */
+#blatt {
+  height: calc(100dvh - var(--kopfleiste-hoehe));
+  overflow-y: auto;
+  padding:
+    0
+    calc(12px + env(safe-area-inset-right))
+    calc(var(--rand-blatt) + env(safe-area-inset-bottom))
+    calc(12px + env(safe-area-inset-left));
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* Das Raster ist die weiße Karte: links Feldnamen, rechts je Spieler eine Spalte.
+   21 Zeilen: Kopf, 6 Felder oben, 3 Summen, 7 Felder unten, Weitere Kniffel, 3 Summen.
+   Feldzeilen sind mindestens 44 px hoch und teilen sich übrige Höhe. */
+.raster {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(168px, 232px) repeat(var(--spalten), minmax(0, 260px));
+  grid-template-rows:
+    minmax(44px, auto)
+    repeat(6, minmax(44px, 1fr))
+    repeat(3, minmax(var(--zeile-summe), auto))
+    repeat(8, minmax(44px, 1fr))
+    repeat(2, minmax(var(--zeile-summe), auto))
+    minmax(var(--zeile-endsumme), auto);
+  justify-content: center;
+  column-gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 4px 12px 6px;
+  background: var(--flaeche);
+  border-radius: 20px;
+  box-shadow: var(--schatten-karte);
+}
+/* Zartes grünes Band hinter der Spalte des Spielers am Zug. Liegt absolut im
+   Raster und nimmt deshalb keiner Zelle den Platz weg. */
+.spalten-band {
+  position: absolute;
+  grid-row: 1 / -1;
+  inset: 2px -2px 2px -2px;
+  border-radius: 14px;
+  background: var(--band);
+  box-shadow: inset 0 0 0 1px var(--band-rand);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Kopfzeile mit den Spielernamen (Tippziel für „am Zug“) */
+.kopf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1rem;
+  min-height: 20px;
+  padding: 0 4px;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+.kopf-knopf {
+  min-height: 40px;   /* mit dem Rand der Zeile mindestens 44 × 44 */
+  min-width: 44px;
+  margin: 2px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 0 8px;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+.kopf-knopf.am-zug {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  box-shadow: 0 2px 8px rgba(61, 107, 82, 0.3);
+}
+.kopf-inhalt { position: relative; display: inline-block; max-width: 100%; }
+.kopf-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Weihnachtsmütze: sitzt schräg links oben auf dem Namen des Führenden */
+.muetze {
+  position: absolute;
+  left: -15px;
+  top: -17px;
+  width: 30px;
+  height: 26px;
+  transform: rotate(-20deg);
+  transform-origin: 60% 90%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+.muetze svg { display: block; width: 100%; height: 100%; }
+
+/* Feldname links */
+.feldname {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.feldname-text { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; min-width: 0; }
+.feldname .hinweis {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text-ruhig);
+}
+.augen-bild { width: 24px; height: 24px; flex: 0 0 auto; }
+.augen-bild rect { fill: var(--flaeche); stroke: var(--text-ruhig); stroke-width: 1.6; }
+.augen-bild circle { fill: var(--text); }
+
+/* Eingabefeld des Blatts: Zahl mittig, fett; mit dem Pencil per Kritzeln
+   beschreibbar. Wichtig: hier und auf den Eltern KEIN user-select: none.
+   Der durchsichtige Rand gehört noch zum Tippziel (44 px), sichtbar ist nur
+   die Fläche innen: so bleibt zwischen den Feldern Luft. */
+.zelle {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-color: var(--zelle);
+  box-shadow: inset 0 0 0 1px var(--zelle-rand);
+  border-radius: 12px;
+  font-size: 1.25rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 0;
+  color: var(--text);
+  font-family: inherit;
+  text-align: center;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.zelle:focus {
+  background-color: var(--flaeche);
+  box-shadow: inset 0 0 0 2px var(--akzent);
+}
+.zelle.gestrichen {
+  color: var(--gestrichen);
+  font-weight: 700;
+}
+/* Erkannter Wert passt nicht zum Feld: roter Rahmen */
+.zelle.fehler,
+.zelle.fehler:focus {
+  box-shadow: inset 0 0 0 2px var(--fehler);
+}
+/* Spalte des Spielers am Zug (K12): die Felder werden hell und bekommen
+   einen Rahmen in der Akzentfarbe; dahinter liegt das grüne Band. */
+.zelle.spalte-am-zug {
+  background-color: var(--flaeche);
+  box-shadow: inset 0 0 0 1px var(--band-rand);
+}
+.zelle.spalte-am-zug:focus { box-shadow: inset 0 0 0 2px var(--akzent); }
+
+/* Summenzeilen: hinterlegt, nicht antippbar (kein Tippziel, dürfen niedriger sein).
+   Wert und kleiner Zusatz stehen nebeneinander. */
+.summenzelle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--zeile-summe);
+  margin: 1px 2px;
+  background: var(--summe);
+  border-radius: 9px;
+  font-size: 1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  padding: 0 4px;
+  line-height: 1.1;
+}
+.summenzelle .wert { display: inline-block; }
+.summenzelle .klein {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-ruhig);
+}
+.summenzelle.bonus-erreicht {
+  background: var(--gold-flaeche);
+  color: var(--gold-text);
+}
+.summenzelle.bonus-verpasst { color: var(--text-ruhig); }
+.summenname {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--zeile-summe);
+  padding: 1px 8px;
+  font-size: 16px;
+  color: var(--text-ruhig);
+  text-align: right;
+}
+
+/* Endsumme am größten, im Grünton des Blatts */
+.summenzelle.endsummenzelle {
+  background: var(--endsumme);
+  color: var(--endsumme-text);
+  font-size: 1.45rem;
+  font-weight: 750;
+  margin-top: 3px;
+  margin-bottom: 1px;
+  border-radius: 11px;
+}
+.summenname.endsummenname {
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--text);
+  margin-top: 3px;
+}
+
+/* Niedriges Fenster (zum Beispiel Chrome mit Tableiste): Summenzeilen und
+   Endsumme rücken zusammen, damit auch 6 Spieler ohne Scrollen passen.
+   Die Tippziele behalten ihre 44 px. */
+@media (max-height: 900px) {
+  .raster { padding: 1px 10px 2px; border-radius: 16px; }
+  .summenzelle, .summenname { line-height: 18px; }
+  .summenzelle { margin: 0 2px; }
+  .summenname { padding-top: 0; padding-bottom: 0; }
+  .summenzelle.endsummenzelle { font-size: 1.3rem; line-height: 24px; margin-top: 2px; margin-bottom: 0; }
+  .summenname.endsummenname { margin-top: 2px; }
+}
+
+/* Zelle „Weitere Kniffel“ mit +1 / −1.
+   K17: .zelle hat display: block; hier muss das Behälterelement wieder
+   flex sein, damit −1, Zahl und +1 nebeneinander stehen. */
+.zelle.mit-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+.zelle.mit-stepper.spalte-am-zug { background: transparent; box-shadow: none; }
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 40px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 11px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.stepper:disabled { opacity: 0.35; }
+.extra-wert {
+  min-width: 1.4em;
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Startseite: Spieler anlegen ---------- */
+#startseite {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  /* Oben etwas Luft, mit der Fensterhöhe wachsend; der Inhalt springt nicht,
+     wenn Spieler dazukommen. */
+  padding:
+    calc(clamp(20px, 9vh, 96px) + env(safe-area-inset-top))
+    calc(16px + env(safe-area-inset-right))
+    24px
+    calc(16px + env(safe-area-inset-left));
+  -webkit-tap-highlight-color: transparent;
+}
+#start-rahmen {
+  width: 100%;
+  max-width: 620px;
+}
+#start-kopf {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+#start-logo { width: 64px; height: 64px; filter: drop-shadow(0 6px 14px rgba(40, 70, 52, 0.28)); }
+#start-titel {
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+#start-unter {
+  margin-top: 4px;
+  font-size: 1.1rem;
+  color: var(--text-ruhig);
+}
+#start-defekt {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+  background: var(--knopf-leer);
+  color: var(--text-ruhig);
+}
+#start-zeilen {
+  background: var(--flaeche);
+  border-radius: 20px;
+  box-shadow: var(--schatten-karte);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.start-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.start-zeile + .start-zeile { border-top: 1px solid var(--zelle-rand); }
+.start-nummer {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--akzent-hell);
+  color: var(--akzent-dunkel);
+  font-weight: 750;
+}
+/* Namensfeld: mit dem Pencil per Scribble direkt beschreibbar.
+   Wichtig: hier und auf den Eltern KEIN user-select: none, sonst lässt sich
+   in Safari nicht tippen. */
+.start-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  font-size: 22px;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--zelle);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 0 12px;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.start-name:focus { border-color: var(--akzent); background: var(--flaeche); }
+.start-name::placeholder { color: var(--text-ruhig); font-weight: 400; }
+.start-verschieben, .start-entfernen {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 12px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+.start-verschieben:disabled, .start-entfernen:disabled { opacity: 0.35; }
+#start-hinzufuegen {
+  min-height: 50px;
+  width: 100%;
+  margin: 0 0 16px;
+  border: 2px dashed var(--linie);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#start-hinzufuegen:disabled { opacity: 0.35; }
+#start-los {
+  min-height: 66px;
+  width: 100%;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #4d8264, #3d6b52 60%, #2f5641);
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(61, 107, 82, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  -webkit-tap-highlight-color: transparent;
+}
+#start-fruehere {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 14px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Gemeinsam für alle Fenster über dem Blatt ---------- */
+#auswahl, #neu, #sieger, #archiv {
+  position: fixed;
+  inset: 0;
+  background: var(--abdunkeln);
+  -webkit-backdrop-filter: blur(5px) saturate(120%);
+  backdrop-filter: blur(5px) saturate(120%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(16px + env(safe-area-inset-top))
+    calc(12px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom))
+    calc(12px + env(safe-area-inset-left));
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 10;
+}
+#auswahl[hidden], #neu[hidden], #sieger[hidden], #archiv[hidden] { display: none; }
+#auswahl-rahmen, #neu-rahmen, #sieger-rahmen, #archiv-rahmen {
+  background: var(--auswahl-flaeche);
+  border-radius: 22px;
+  box-shadow: var(--schatten-fenster);
+}
+
+/* ---------- Auswahl „Neues Spiel“ ---------- */
+#neu-rahmen {
+  padding: 18px 18px 8px;
+  max-width: 480px;
+  width: 100%;
+}
+#neu-verlust, #neu-gemerkt {
+  font-size: 1rem;
+  color: var(--text-ruhig);
+  margin-bottom: 12px;
+}
+#neu-rahmen button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 10px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 14px;
+  background: var(--knopf-leer);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#neu-rahmen #neu-gleich {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  border: none;
+}
+
+/* ---------- Auswahl über dem Blatt ---------- */
+#auswahl-rahmen {
+  padding: 18px 20px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+#auswahl-kopf {
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+/* Hinweis oben in der Auswahl (Achtung / Bisher / Kniffel-Warnung) */
+#auswahl-hinweis {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-ruhig);
+  margin-bottom: 10px;
+}
+#auswahl-hinweis[hidden] { display: none; }
+#auswahl-weiterer {
+  display: inline-block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold-text);
+  background: var(--gold-flaeche);
+  border-radius: 10px;
+  padding: 6px 12px;
+  margin-bottom: 10px;
+}
+.unterueberschrift {
+  font-size: 16px;
+  color: var(--text-ruhig);
+  margin: 16px 0 8px;
+}
+
+/* Punkte-Auswahl: Raster großer Knöpfe */
+.punkte-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+.punkte-knopf {
+  min-height: 64px;
+  min-width: 64px;
+  font-size: 1.35rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 14px;
+  background: var(--knopf-leer);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Wurf-Eingabe: fünf Würfel, Antippen zählt die Augen hoch */
+.wurf-zeile {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.wuerfel-knopf {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  border: 2px dashed var(--linie);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text-ruhig);
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.wuerfel-knopf.gesetzt {
+  border: 1px solid var(--knopf-rand);
+  background: var(--flaeche);
+  color: var(--text);
+  box-shadow: 0 2px 0 var(--knopf-rand), 0 6px 14px rgba(40, 32, 20, 0.12);
+}
+.wuerfel-knopf svg { position: absolute; left: 9px; top: 9px; width: 56px; height: 56px; }
+.wuerfel-offen { font-size: 1.5rem; font-weight: 600; opacity: 0.6; }
+.wuerfel-knopf circle { fill: currentColor; }
+/* Die Zahl bleibt für Vorlesen und Prüfungen im Knopf, sichtbar sind die Augen */
+.wuerfel-zahl {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.wurf-ergebnis {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  min-height: 1.4em;
+}
+.wurf-ergebnis.passt-nicht { color: var(--text-ruhig); font-weight: 500; }
+
+.eintrag-knopf {
+  min-height: 64px;
+  min-width: 200px;
+  font-size: 1.2rem;
+  font-weight: 750;
+  border: none;
+  border-radius: 14px;
+  background: var(--akzent);
+  color: var(--akzent-text);
+  cursor: pointer;
+  padding: 0 26px;
+  -webkit-tap-highlight-color: transparent;
+}
+.eintrag-knopf:disabled { opacity: 0.4; }
+
+/* Untere Aktionsreihe */
+#auswahl-aktionen {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--zelle-rand);
+  flex-wrap: wrap;
+}
+#auswahl-aktionen button {
+  min-height: 60px;
+  min-width: 120px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 14px;
+  background: var(--knopf-leer);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0 20px;
+  -webkit-tap-highlight-color: transparent;
+}
+#auswahl-aktionen button:disabled { opacity: 0.4; }
+
+/* ---------- Siegerkarte (Auftrag 3c, festlich in Auftrag 4) ---------- */
+#sieger-rahmen {
+  position: relative;
+  padding: 0 22px 12px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: center;
+}
+#sieger-pokal {
+  position: relative;
+  margin: 0 -22px 6px;
+  padding: 24px 0 14px;
+  border-radius: 22px 22px 0 0;
+  background:
+    radial-gradient(60% 90% at 50% 100%, rgba(255, 214, 102, 0.3), transparent 70%),
+    linear-gradient(180deg, #4a7d61, #2f5641);
+  overflow: hidden;
+}
+#pokal-bild { position: relative; display: inline-block; width: 104px; height: 104px; }
+#pokal-bild > svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.3)); }
+#pokal-muetze {
+  position: absolute;
+  left: 14px;
+  top: -16px;
+  width: 48px;
+  height: 42px;
+  transform: rotate(-24deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+#pokal-muetze svg { display: block; width: 100%; height: 100%; }
+#sieger-gruss {
+  font-size: 1.6rem;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 12px 0 2px;
+}
+#sieger-punkte {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-ruhig);
+  margin-bottom: 14px;
+}
+#sieger-zahl {
+  display: block;
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--akzent);
+  font-variant-numeric: tabular-nums;
+}
+#sieger-rang {
+  margin: 0 0 14px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: var(--zelle);
+  text-align: left;
+}
+#sieger-gemerkt {
+  font-size: 16px;
+  color: var(--text-ruhig);
+  margin: -4px 0 14px;
+}
+.sieger-zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  font-size: 1.05rem;
+}
+.sieger-zeile + .sieger-zeile { border-top: 1px solid var(--zelle-rand); }
+.sieger-platz {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 750;
+  font-size: 16px;
+  color: var(--text-ruhig);
+  background: var(--knopf-leer);
+}
+.sieger-zeile.platz-1 .sieger-platz { background: linear-gradient(180deg, #f3cf5a, #c9971a); color: #4a3700; }
+.sieger-zeile.platz-2 .sieger-platz { background: linear-gradient(180deg, #e6e8ea, #aab0b6); color: #33383d; }
+.sieger-zeile.platz-3 .sieger-platz { background: linear-gradient(180deg, #e7b98f, #b37a48); color: #3e2410; }
+.sieger-name { flex: 1; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sieger-wert { color: var(--text-ruhig); font-variant-numeric: tabular-nums; }
+.sieger-zeile.platz-1 .sieger-wert { color: var(--text); font-weight: 700; }
+#sieger-knoepfe { display: flex; gap: 10px; }
+#sieger-rahmen button {
+  flex: 1 1 0;
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 10px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 14px;
+  background: var(--knopf-leer);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#sieger-rahmen #sieger-blatt {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  border: none;
+}
+
+/* ---------- Konfetti und Würfelfeuerwerk ---------- */
+/* Eigenes canvas über der ganzen Seite; pointer-events: none, damit alle
+   Knöpfe bedienbar bleiben. Wird entfernt, sobald nichts mehr fliegt. */
+#konfetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* ---------- Frühere Spiele (Auftrag 3e) ---------- */
+/* Die Liste scrollt in sich, die Seite selbst wird nicht höher. */
+#archiv-rahmen {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  max-width: 720px;
+  width: 100%;
+  max-height: 100%;
+}
+#archiv-titel {
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+  margin: 0 0 12px;
+}
+#archiv-status {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--akzent);
+  margin-bottom: 10px;
+}
+#archiv-liste {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 12px;
+}
+.archiv-leer {
+  padding: 18px 4px;
+  color: var(--text-ruhig);
+  font-size: 1rem;
+}
+.archiv-eintrag {
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: var(--zelle);
+}
+.archiv-datum {
+  font-size: 16px;
+  color: var(--text-ruhig);
+  margin-bottom: 4px;
+}
+.archiv-spieler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 1.05rem;
+}
+.archiv-name { white-space: nowrap; }
+.archiv-platz { color: var(--text-ruhig); font-weight: 700; }
+.archiv-punkte { font-weight: 700; font-variant-numeric: tabular-nums; }
+.archiv-sieger { color: var(--akzent); font-weight: 700; }
+.archiv-sieger .archiv-platz { color: var(--akzent); }
+#archiv-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#archiv-knoepfe button {
+  flex: 1 1 180px;
+  min-height: 56px;
+  border: 1px solid var(--knopf-rand);
+  border-radius: 14px;
+  background: var(--knopf-leer);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#archiv-knoepfe button:disabled { opacity: 0.4; }
+#archiv-knoepfe #archiv-sichern {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  border: none;
+}
+#archiv-erklaerung {
+  margin-top: 12px;
+  font-size: 16px;
+  color: var(--text-ruhig);
+}
+
+/* Unsichtbar, aber vorhanden (Dateiauswahl, Download-Verweis) */
+.unsichtbar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* ---------- Dezente Bewegungen (Auftrag 4) ----------
+   Nur wenn „Bewegung reduzieren“ aus ist. Fenster gleiten weich herein,
+   Knöpfe geben beim Antippen leicht nach, neue Einträge leuchten kurz auf. */
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: transform 0.12s ease, background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease; }
+  button:not(:disabled):active { transform: scale(0.965); }
+
+  #auswahl:not([hidden]), #neu:not([hidden]), #archiv:not([hidden]), #sieger:not([hidden]) {
+    animation: abdunkeln-ein 0.22s ease-out both;
+  }
+  #auswahl:not([hidden]) #auswahl-rahmen,
+  #neu:not([hidden]) #neu-rahmen,
+  #archiv:not([hidden]) #archiv-rahmen {
+    animation: fenster-ein 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  #sieger:not([hidden]) #sieger-rahmen { animation: sieger-ein 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+  #sieger:not([hidden]) #pokal-bild { animation: pokal-huepfen 0.8s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+  #sieger:not([hidden]) .sieger-zeile { animation: zeile-ein 0.4s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  #sieger:not([hidden]) .sieger-zeile:nth-child(2) { animation-delay: 0.28s; }
+  #sieger:not([hidden]) .sieger-zeile:nth-child(3) { animation-delay: 0.36s; }
+  #sieger:not([hidden]) .sieger-zeile:nth-child(4) { animation-delay: 0.44s; }
+  #sieger:not([hidden]) .sieger-zeile:nth-child(5) { animation-delay: 0.52s; }
+  #sieger:not([hidden]) .sieger-zeile:nth-child(6) { animation-delay: 0.6s; }
+  .pokal-glanz { animation: glanz 3.2s 0.9s ease-in-out infinite; }
+
+  #startseite:not([hidden]) #start-rahmen { animation: fenster-ein 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .start-zeile.neu-zeile { animation: zeile-ein 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+  .zelle.aufleuchten { animation: aufleuchten 0.9s ease-out; }
+  .zelle.aufleuchten.gestrichen { animation-name: aufleuchten-grau; }
+  .summenzelle .wert.pop, .extra-wert.pop { animation: zahl-pop 0.42s ease-out; }
+  .wuerfel-knopf.pop { animation: wuerfel-kippen 0.32s ease-out; }
+  .summenzelle.bonus-glanz { animation: bonus-glanz 1.1s ease-out; }
+  .muetze.landen { animation: muetze-landen 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+  .spalten-band.gleitet { transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+
+@keyframes abdunkeln-ein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fenster-ein {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sieger-ein {
+  0% { opacity: 0; transform: translateY(40px) scale(0.9); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes pokal-huepfen {
+  0% { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes zeile-ein {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes glanz {
+  0% { transform: translateX(-70px) skewX(-20deg); }
+  45%, 100% { transform: translateX(90px) skewX(-20deg); }
+}
+@keyframes aufleuchten {
+  0% { background-color: var(--akzent-hell); box-shadow: inset 0 0 0 2px var(--akzent), 0 0 0 0 rgba(61, 107, 82, 0.45); transform: scale(1.05); }
+  35% { transform: scale(1); }
+  100% { box-shadow: inset 0 0 0 1px var(--zelle-rand), 0 0 0 12px rgba(61, 107, 82, 0); }
+}
+@keyframes aufleuchten-grau {
+  0% { background-color: var(--knopf-leer); box-shadow: inset 0 0 0 2px var(--gestrichen); transform: scale(1.04); }
+  35% { transform: scale(1); }
+  100% { box-shadow: inset 0 0 0 1px var(--zelle-rand); }
+}
+@keyframes zahl-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes bonus-glanz {
+  0% { box-shadow: 0 0 0 0 rgba(201, 151, 26, 0.6); transform: scale(1); }
+  25% { transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 14px rgba(201, 151, 26, 0); transform: scale(1); }
+}
+@keyframes wuerfel-kippen {
+  0% { transform: rotate(0deg) scale(1); }
+  40% { transform: rotate(-9deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes muetze-landen {
+  0% { opacity: 0; transform: translate(-4px, -26px) rotate(-50deg); }
+  100% { opacity: 1; transform: rotate(-20deg); }
+}

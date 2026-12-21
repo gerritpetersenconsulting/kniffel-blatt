@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kniffel-Rechenkern – Tests</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; background: #fafafa; color: #222; }
+  #ergebnis { font-size: 2rem; font-weight: bold; padding: 16px 20px; border-radius: 10px; display: inline-block; }
+  .ok { color: #fff; background: #1a7f37; }
+  .fehler { color: #fff; background: #c62828; }
+  ul#fehlliste { margin-top: 16px; }
+  ul#fehlliste li { margin-bottom: 8px; color: #c62828; }
+</style>
+</head>
+<body>
+<h1>Kniffel-Rechenkern – Tests</h1>
+<div id="ergebnis">Prüfung läuft…</div>
+<ul id="fehlliste"></ul>
+
+<script src="kniffel.js"></script>
+<script src="spiel.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var K = window.Kniffel;
+  var pruefungen = 0;
+  var fehlgeschlagen = [];
+
+  // Vergleicht zwei Werte (bei Arrays elementweise) und zählt die Prüfung.
+  function pruefe(beschreibung, erwartet, erhalten) {
+    pruefungen++;
+    var gleich;
+    if (Array.isArray(erwartet) && Array.isArray(erhalten)) {
+      gleich = erwartet.length === erhalten.length &&
+        erwartet.every(function (v, i) { return v === erhalten[i]; });
+    } else {
+      gleich = erwartet === erhalten;
+    }
+    if (!gleich) {
+      fehlgeschlagen.push({
+        beschreibung: beschreibung,
+        erwartet: JSON.stringify(erwartet),
+        erhalten: JSON.stringify(erhalten)
+      });
+    }
+  }
+
+  // ---------- FELDER und leeresBlatt ----------
+  pruefe("FELDER hat 13 Einträge", 13, K.FELDER.length);
+  pruefe("FELDER beginnt mit einser", "einser", K.FELDER[0]);
+  pruefe("FELDER endet mit chance", "chance", K.FELDER[12]);
+
+  var leer = K.leeresBlatt();
+  pruefe("leeresBlatt: einser ist null", null, leer.einser);
+  pruefe("leeresBlatt: chance ist null", null, leer.chance);
+  pruefe("leeresBlatt: extraKniffel ist 0", 0, leer.extraKniffel);
+  var anzahlNull = K.FELDER.filter(function (f) { return leer[f] === null; }).length;
+  pruefe("leeresBlatt: alle 13 Felder null", 13, anzahlNull);
+
+  // ---------- erlaubteWerte ----------
+  pruefe('erlaubteWerte("sechser")', [0, 6, 12, 18, 24, 30], K.erlaubteWerte("sechser"));
+  pruefe('erlaubteWerte("einser")', [0, 1, 2, 3, 4, 5], K.erlaubteWerte("einser"));
+  var chanceWerte = K.erlaubteWerte("chance");
+  pruefe('erlaubteWerte("chance") beginnt mit 0, 5', "0,5", chanceWerte.slice(0, 2).join(","));
+  pruefe('erlaubteWerte("chance") endet mit 30', 30, chanceWerte[chanceWerte.length - 1]);
+  pruefe('erlaubteWerte("chance") hat 27 Werte', 27, chanceWerte.length);
+  var paschWerte = K.erlaubteWerte("dreierpasch");
+  pruefe('erlaubteWerte("dreierpasch") hat 27 Werte', 27, paschWerte.length);
+  pruefe('erlaubteWerte("dreierpasch") beginnt mit 0, 5', "0,5", paschWerte.slice(0, 2).join(","));
+  pruefe('erlaubteWerte("fullhouse")', [0, 25], K.erlaubteWerte("fullhouse"));
+  pruefe('erlaubteWerte("kleinestrasse")', [0, 30], K.erlaubteWerte("kleinestrasse"));
+  pruefe('erlaubteWerte("grossestrasse")', [0, 40], K.erlaubteWerte("grossestrasse"));
+  pruefe('erlaubteWerte("kniffel")', [0, 50], K.erlaubteWerte("kniffel"));
+
+  // ---------- punkteFuerWurf: oberer Bereich ----------
+  pruefe('punkteFuerWurf("einser", [1,1,3,4,6])', 2, K.punkteFuerWurf("einser", [1, 1, 3, 4, 6], leer));
+  pruefe('punkteFuerWurf("zweier", [1,2,2,2,6])', 6, K.punkteFuerWurf("zweier", [1, 2, 2, 2, 6], leer));
+  pruefe('punkteFuerWurf("dreier", [3,3,3,5,6])', 9, K.punkteFuerWurf("dreier", [3, 3, 3, 5, 6], leer));
+  pruefe('punkteFuerWurf("vierer", [4,4,4,4,4]) ohne Joker', 20, K.punkteFuerWurf("vierer", [4, 4, 4, 4, 4], leer));
+  pruefe('punkteFuerWurf("fuenfer", [1,5,5,5,6])', 15, K.punkteFuerWurf("fuenfer", [1, 5, 5, 5, 6], leer));
+  pruefe('punkteFuerWurf("sechser", [6,6,1,2,3])', 12, K.punkteFuerWurf("sechser", [6, 6, 1, 2, 3], leer));
+
+  // ---------- punkteFuerWurf: unterer Bereich ----------
+  pruefe('punkteFuerWurf("dreierpasch", [3,3,3,5,6])', 20, K.punkteFuerWurf("dreierpasch", [3, 3, 3, 5, 6], leer));
+  pruefe('punkteFuerWurf("dreierpasch", [1,2,3,4,6])', 0, K.punkteFuerWurf("dreierpasch", [1, 2, 3, 4, 6], leer));
+  pruefe('punkteFuerWurf("viererpasch", [2,2,2,2,6])', 14, K.punkteFuerWurf("viererpasch", [2, 2, 2, 2, 6], leer));
+  pruefe('punkteFuerWurf("viererpasch", [2,2,2,5,6])', 0, K.punkteFuerWurf("viererpasch", [2, 2, 2, 5, 6], leer));
+  pruefe('punkteFuerWurf("fullhouse", [2,2,5,5,5])', 25, K.punkteFuerWurf("fullhouse", [2, 2, 5, 5, 5], leer));
+  pruefe('punkteFuerWurf("fullhouse", [4,4,4,4,4]) ohne Joker', 0, K.punkteFuerWurf("fullhouse", [4, 4, 4, 4, 4], leer));
+  pruefe('punkteFuerWurf("fullhouse", [2,2,5,5,6])', 0, K.punkteFuerWurf("fullhouse", [2, 2, 5, 5, 6], leer));
+  pruefe('punkteFuerWurf("kleinestrasse", [1,3,4,5,6])', 30, K.punkteFuerWurf("kleinestrasse", [1, 3, 4, 5, 6], leer));
+  pruefe('punkteFuerWurf("kleinestrasse", [1,2,4,5,6])', 0, K.punkteFuerWurf("kleinestrasse", [1, 2, 4, 5, 6], leer));
+  pruefe('punkteFuerWurf("kleinestrasse", [2,3,3,4,5])', 30, K.punkteFuerWurf("kleinestrasse", [2, 3, 3, 4, 5], leer));
+  pruefe('punkteFuerWurf("kleinestrasse", [1,2,3,4,6])', 30, K.punkteFuerWurf("kleinestrasse", [1, 2, 3, 4, 6], leer));
+  pruefe('punkteFuerWurf("grossestrasse", [2,3,4,5,6])', 40, K.punkteFuerWurf("grossestrasse", [2, 3, 4, 5, 6], leer));
+  pruefe('punkteFuerWurf("grossestrasse", [1,2,3,4,6])', 0, K.punkteFuerWurf("grossestrasse", [1, 2, 3, 4, 6], leer));
+  pruefe('punkteFuerWurf("kniffel", [5,5,5,5,5])', 50, K.punkteFuerWurf("kniffel", [5, 5, 5, 5, 5], leer));
+  pruefe('punkteFuerWurf("kniffel", [5,5,5,5,4])', 0, K.punkteFuerWurf("kniffel", [5, 5, 5, 5, 4], leer));
+  pruefe('punkteFuerWurf("chance", [1,2,3,4,6])', 16, K.punkteFuerWurf("chance", [1, 2, 3, 4, 6], leer));
+
+  // ---------- Joker: alle fünf gleich, kniffel steht schon auf 50 ----------
+  var blattMitKniffel = K.leeresBlatt();
+  blattMitKniffel.kniffel = 50;
+  pruefe('Joker: fullhouse [4,4,4,4,4] mit kniffel 50', 25, K.punkteFuerWurf("fullhouse", [4, 4, 4, 4, 4], blattMitKniffel));
+  pruefe('Joker: grossestrasse [4,4,4,4,4] mit kniffel 50', 40, K.punkteFuerWurf("grossestrasse", [4, 4, 4, 4, 4], blattMitKniffel));
+  pruefe('Joker: vierer [4,4,4,4,4] mit kniffel 50', 20, K.punkteFuerWurf("vierer", [4, 4, 4, 4, 4], blattMitKniffel));
+  pruefe('Joker: kleinestrasse [4,4,4,4,4] mit kniffel 50', 30, K.punkteFuerWurf("kleinestrasse", [4, 4, 4, 4, 4], blattMitKniffel));
+  pruefe('Joker: kniffel [4,4,4,4,4] mit kniffel 50', 50, K.punkteFuerWurf("kniffel", [4, 4, 4, 4, 4], blattMitKniffel));
+  pruefe('Joker: chance [4,4,4,4,4] mit kniffel 50', 20, K.punkteFuerWurf("chance", [4, 4, 4, 4, 4], blattMitKniffel));
+
+  // ---------- istWeitererKniffel ----------
+  pruefe('istWeitererKniffel [6,6,6,6,6] mit kniffel 50', true, K.istWeitererKniffel([6, 6, 6, 6, 6], blattMitKniffel));
+  pruefe('istWeitererKniffel [6,6,6,6,6] ohne kniffel 50', false, K.istWeitererKniffel([6, 6, 6, 6, 6], leer));
+  pruefe('istWeitererKniffel [1,2,3,4,5] mit kniffel 50', false, K.istWeitererKniffel([1, 2, 3, 4, 5], blattMitKniffel));
+
+  // ---------- Summen, Bonus, Endsumme ----------
+  // Beispielblatt mit Bonus: oben 5+8+9+12+15+18 = 67, Bonus 35, unten 22+24+25+30+40+50+26 = 217.
+  var vollMitBonus = K.leeresBlatt();
+  vollMitBonus.einser = 5; vollMitBonus.zweier = 8; vollMitBonus.dreier = 9;
+  vollMitBonus.vierer = 12; vollMitBonus.fuenfer = 15; vollMitBonus.sechser = 18;
+  vollMitBonus.dreierpasch = 22; vollMitBonus.viererpasch = 24; vollMitBonus.fullhouse = 25;
+  vollMitBonus.kleinestrasse = 30; vollMitBonus.grossestrasse = 40;
+  vollMitBonus.kniffel = 50; vollMitBonus.chance = 26;
+
+  // Beispielblatt ohne Bonus: oben 5+8+9+12+15+13 = 62, unten wie oben = 217.
+  var vollOhneBonus = K.leeresBlatt();
+  vollOhneBonus.einser = 5; vollOhneBonus.zweier = 8; vollOhneBonus.dreier = 9;
+  vollOhneBonus.vierer = 12; vollOhneBonus.fuenfer = 15; vollOhneBonus.sechser = 13;
+  vollOhneBonus.dreierpasch = 22; vollOhneBonus.viererpasch = 24; vollOhneBonus.fullhouse = 25;
+  vollOhneBonus.kleinestrasse = 30; vollOhneBonus.grossestrasse = 40;
+  vollOhneBonus.kniffel = 50; vollOhneBonus.chance = 26;
+
+  pruefe("summeOben (67)", 67, K.summeOben(vollMitBonus));
+  pruefe("summeOben (leer)", 0, K.summeOben(leer));
+  pruefe("bonus bei 63", 35, K.bonus((function () {
+    var b = K.leeresBlatt();
+    b.einser = 3; b.zweier = 6; b.dreier = 9; b.vierer = 12; b.fuenfer = 15; b.sechser = 18; // 63
+    return b;
+  })()));
+  pruefe("bonus bei 62", 0, K.bonus((function () {
+    var b = K.leeresBlatt();
+    b.einser = 3; b.zweier = 6; b.dreier = 9; b.vierer = 12; b.fuenfer = 15; b.sechser = 17; // 62
+    return b;
+  })()));
+  pruefe("gesamtOben (67 + 35)", 102, K.gesamtOben(vollMitBonus));
+  pruefe("summeUnten (217)", 217, K.summeUnten(vollMitBonus));
+  pruefe("summeUnten mit extraKniffel 2 (217 + 100)", 317, (function () {
+    var b = K.leeresBlatt();
+    b.extraKniffel = 2;
+    b.dreierpasch = 22; b.viererpasch = 24; b.fullhouse = 25;
+    b.kleinestrasse = 30; b.grossestrasse = 40; b.kniffel = 50; b.chance = 26;
+    return K.summeUnten(b);
+  })());
+  pruefe("endsumme mit Bonus (102 + 217)", 319, K.endsumme(vollMitBonus));
+  pruefe("endsumme ohne Bonus (62 + 217)", 279, K.endsumme(vollOhneBonus));
+  pruefe("endsumme mit extraKniffel 2 (319 + 100)", 419, (function () {
+    var b = K.leeresBlatt();
+    for (var f in vollMitBonus) {
+      if (Object.prototype.hasOwnProperty.call(vollMitBonus, f)) { b[f] = vollMitBonus[f]; }
+    }
+    b.extraKniffel = 2;
+    return K.endsumme(b);
+  })());
+
+  // ---------- istVoll ----------
+  pruefe("istVoll (leer)", false, K.istVoll(leer));
+  pruefe("istVoll (voll)", true, K.istVoll(vollMitBonus));
+
+  // ---------- rangfolge ----------
+  var spieler = [
+    { name: "Anna", blatt: (function () { var b = K.leeresBlatt(); b.chance = 100; return b; })() },
+    { name: "Ben",  blatt: (function () { var b = K.leeresBlatt(); b.chance = 100; return b; })() },
+    { name: "Cem",  blatt: (function () { var b = K.leeresBlatt(); b.chance = 50; return b; })() }
+  ];
+  var rang = K.rangfolge(spieler);
+  pruefe("rangfolge: Anna Platz 1", 1, rang[0].platz);
+  pruefe("rangfolge: Ben Platz 1 (Gleichstand)", 1, rang[1].platz);
+  pruefe("rangfolge: Cem Platz 3", 3, rang[2].platz);
+  pruefe("rangfolge: Namen in Reihenfolge", "Anna,Ben,Cem", rang.map(function (r) { return r.name; }).join(","));
+
+  // ---------- istErlaubt ----------
+  pruefe('istErlaubt("sechser", 12)', true, K.istErlaubt("sechser", 12));
+  pruefe('istErlaubt("sechser", 10)', false, K.istErlaubt("sechser", 10));
+  pruefe('istErlaubt("fullhouse", 30)', false, K.istErlaubt("fullhouse", 30));
+  pruefe('istErlaubt("chance", 30)', true, K.istErlaubt("chance", 30));
+
+  // ---------- Nachbesserung Auftrag 1a: Fehler K1 und K2 ----------
+  pruefe('K1: punkteFuerWurf("einser", [2,3,4,5,6]) ohne Einser', 0, K.punkteFuerWurf("einser", [2, 3, 4, 5, 6], leer));
+  pruefe('K1: punkteFuerWurf("sechser", [1,1,2,2,3]) ohne Sechser', 0, K.punkteFuerWurf("sechser", [1, 1, 2, 2, 3], leer));
+  pruefe('K1: Joker punkteFuerWurf("einser", [4,4,4,4,4]) mit kniffel 50', 0, K.punkteFuerWurf("einser", [4, 4, 4, 4, 4], blattMitKniffel));
+  pruefe('K2: istWeitererKniffel([3,3,3,3,3], undefined)', false, K.istWeitererKniffel([3, 3, 3, 3, 3], undefined));
+
+  // Rundumprüfung: alle 7776 Würfe, alle 13 Felder, mit leerem Blatt und mit kniffel 50.
+  // Ergebnis muss immer in erlaubteWerte(feld) liegen; bei Fehler wird der erste falsche Wurf genannt.
+  (function () {
+    var blattKniffel50 = K.leeresBlatt();
+    blattKniffel50.kniffel = 50;
+    var blattLeicht = K.leeresBlatt();
+    var ersterFehler = null;
+    var wuerfel = [1, 1, 1, 1, 1];
+    for (var n = 0; n < 7776 && !ersterFehler; n++) {
+      // n als Zahl im System 6 zerlegen: Wurst Nr. n+1.
+      var rest = n;
+      for (var s = 4; s >= 0; s--) {
+        wuerfel[s] = rest % 6 + 1;
+        rest = Math.floor(rest / 6);
+      }
+      for (var f = 0; f < K.FELDER.length; f++) {
+        var feld = K.FELDER[f];
+        var erlaubte = K.erlaubteWerte(feld);
+        var punkteLeer = K.punkteFuerWurf(feld, wuerfel, blattLeicht);
+        var punkte50 = K.punkteFuerWurf(feld, wuerfel, blattKniffel50);
+        if (erlaubte.indexOf(punkteLeer) === -1 || erlaubte.indexOf(punkte50) === -1) {
+          ersterFehler = 'Wurf [' + wuerfel.join(",") + '] Feld "' + feld +
+            '": leer -> ' + punkteLeer + ', kniffel 50 -> ' + punkte50;
+          break;
+        }
+      }
+    }
+    pruefe("Rundumprüfung: alle 7776 Würfe liefern erlaubte Werte", "kein Fehler", ersterFehler || "kein Fehler");
+  })();
+
+  // ---------- Spiel (window.Spiel, ohne DOM) ----------
+  var S = window.Spiel;
+
+  // Speicher der Seite für die Speichertests vorbereiten. Die Prüfungen nutzen
+  // nur den Prüfschlüssel P und seine Nebenorte, nie das Familienspiel: die
+  // Seite liegt später neben dem Blatt und darf dort nichts löschen.
+  var P = S.SCHLUESSEL_PRUEF;
+  var PRUEF_ORTE = [P, P + "-defekt", P + "-archiv", P + "-archiv-defekt"];
+  var FAMILIEN_ORTE = [S.SCHLUESSEL, S.SCHLUESSEL_DEFECT, S.archivSchluessel(S.SCHLUESSEL),
+    S.archivSchluessel(S.SCHLUESSEL) + "-defekt", S.SCHLUESSEL_TEST, S.archivSchluessel(S.SCHLUESSEL_TEST)];
+  function liesOrt(ort) {
+    try { return window.localStorage.getItem(ort); } catch (e) { return "kein Zugriff"; }
+  }
+  var familieVorher = FAMILIEN_ORTE.map(liesOrt);
+  function pruefOrteLeeren() {
+    try {
+      PRUEF_ORTE.forEach(function (ort) { window.localStorage.removeItem(ort); });
+    } catch (e) { /* Speicher nicht nutzbar: diese Prüfungen schlagen fehl */ }
+  }
+  pruefOrteLeeren();
+
+  // Namen: leere werden zu „Spieler N“, doppelte bekommen eine Zahl.
+  var namen = S.normalisiereNamen(["Anna", "", "Anna"]);
+  pruefe("normalisiereNamen: leer wird Spieler 2", "Spieler 2", namen[1]);
+  pruefe("normalisiereNamen: doppelter Name bekommt Zahl", "Anna 2", namen[2]);
+  pruefe("normalisiereNamen: erster Name bleibt", "Anna", namen[0]);
+  pruefe("normalisiereNamen: drei Namen", 3, namen.length);
+  pruefe("normalisiereNamen: Anna, Anna 2, Anna 3", "Anna,Anna 2,Anna 3",
+    S.normalisiereNamen(["Anna", "Anna", "Anna"]).join(","));
+
+  // Neues Spiel mit ["Anna", "", "Anna"]: Anna, Spieler 2, Anna 2, Anna am Zug.
+  var s1 = S.neuesSpiel(["Anna", "", "Anna"]);
+  pruefe("neues Spiel: Anzahl Spieler", 3, s1.spieler.length);
+  pruefe("neues Spiel: Namen", "Anna,Spieler 2,Anna 2",
+    s1.spieler.map(function (x) { return x.name; }).join(","));
+  pruefe("neues Spiel: Anna am Zug", 0, s1.amZug);
+  pruefe("neues Spiel: ohne Verlauf", 0, s1.verlauf.length);
+  pruefe("neues Spiel: Blätter leer", true, s1.spieler.every(function (x) { return K.istVoll(x.blatt) === false; }));
+  pruefe("neues Spiel: letzteNamen gespeichert", "Anna,Spieler 2,Anna 2", s1.letzteNamen.join(","));
+
+  // Eintrag bei Anna (am Zug): der Zug wandert zu Spieler 2.
+  S.eintragen(s1, 0, "einser", 3);
+  pruefe("Eintrag bei Anna: Feld steht", 3, s1.spieler[0].blatt.einser);
+  pruefe("Eintrag bei Anna: Spieler 2 ist am Zug", 1, s1.amZug);
+  pruefe("Eintrag im Verlauf: Text", "Anna, Einser: 3", s1.verlauf[0].text);
+
+  // Korrektur bei Anna (nicht am Zug): der Zug bleibt.
+  S.eintragen(s1, 0, "einser", 5);
+  pruefe("Korrektur bei Anna: Wert ersetzt", 5, s1.spieler[0].blatt.einser);
+  pruefe("Korrektur bei Anna: Zug bleibt", 1, s1.amZug);
+
+  // Eintrag bei einem anderen Spieler ändert den Zug nicht.
+  S.eintragen(s1, 2, "einser", 4);
+  pruefe("Eintrag bei Anna 2: Zug bleibt", 1, s1.amZug);
+
+  // Streichen bei Spieler 2 (am Zug): nächster mit leeren Feldern ist Anna 2.
+  S.streichen(s1, 1, "einser");
+  pruefe("Streichen bei Spieler 2: Feld gestrichen", 0, s1.spieler[1].blatt.einser);
+  pruefe("Streichen bei Spieler 2: Anna 2 ist am Zug", 2, s1.amZug);
+
+  // Leeren ändert den Zug nicht.
+  S.leeren(s1, 2, "einser");
+  pruefe("Leeren bei Anna 2: Feld leer", null, s1.spieler[2].blatt.einser);
+  pruefe("Leeren ändert den Zug nicht", 2, s1.amZug);
+
+  // Zugwechsel überspringt Spieler ohne leere Felder.
+  var s2 = S.neuesSpiel(["A", "B", "C"]);
+  K.FELDER.forEach(function (f) { s2.spieler[0].blatt[f] = 1; });   // A ist voll
+  pruefe("hatLeereFelder: A voll", false, S.hatLeereFelder(s2, 0));
+  pruefe("hatLeereFelder: B hat leere Felder", true, S.hatLeereFelder(s2, 1));
+  s2.amZug = 1;   // B ist am Zug
+  S.eintragen(s2, 1, "einser", 2);   // B füllt ein Feld
+  pruefe("Zugwechsel überspringt vollen Spieler A", 2, s2.amZug);
+  S.eintragen(s2, 2, "einser", 2);   // C füllt ein Feld
+  pruefe("Zug bleibt bei B, solange B leere Felder hat", 1, s2.amZug);
+
+  // Rückgängig nach einem Wurf mit weiterem Kniffel.
+  var s3 = S.neuesSpiel(["A", "B"]);
+  s3.spieler[0].blatt.kniffel = 50;
+  S.wurfEintragen(s3, 0, "chance", [6, 6, 6, 6, 6]);
+  pruefe("Weiterer Kniffel: chance steht", 30, s3.spieler[0].blatt.chance);
+  pruefe("Weiterer Kniffel: extraKniffel 1", 1, s3.spieler[0].blatt.extraKniffel);
+  pruefe("Weiterer Kniffel: B ist am Zug", 1, s3.amZug);
+  pruefe("Rückgängig: klappt", true, S.ruegaengig(s3));
+  pruefe("Rückgängig: chance wieder leer", null, s3.spieler[0].blatt.chance);
+  pruefe("Rückgängig: extraKniffel wieder 0", 0, s3.spieler[0].blatt.extraKniffel);
+  pruefe("Rückgängig: A ist wieder am Zug", 0, s3.amZug);
+  pruefe("Rückgängig: Verlauf leer", 0, s3.verlauf.length);
+  pruefe("Rückgängig ohne Verlauf: false", false, S.ruegaengig(s3));
+
+  // Weitere Kniffel: „+1“ nur bei Kniffel 50 (Befund K6).
+  var s4 = S.neuesSpiel(["A", "B"]);
+  pruefe("+1 bei Kniffel leer: abgelehnt", false, S.extraPlus(s4, 0));
+  pruefe("+1 bei Kniffel leer: bleibt 0", 0, s4.spieler[0].blatt.extraKniffel);
+  s4.spieler[0].blatt.kniffel = 0;
+  pruefe("+1 bei Kniffel 0 (gestrichen): abgelehnt", false, S.extraPlus(s4, 0));
+  s4.spieler[0].blatt.kniffel = 50;
+  pruefe("kannPlus bei Kniffel 50", true, S.kannPlus(s4, 0));
+  pruefe("+1 bei Kniffel 50: klappt", true, S.extraPlus(s4, 0));
+  pruefe("+1 bei Kniffel 50: steht 1", 1, s4.spieler[0].blatt.extraKniffel);
+  pruefe("−1: klappt", true, S.extraMinus(s4, 0));
+  pruefe("−1: steht wieder 0", 0, s4.spieler[0].blatt.extraKniffel);
+  pruefe("−1 bei 0: abgelehnt", false, S.extraMinus(s4, 0));
+
+  // Kniffel von 50 auf gestrichen setzt extraKniffel auf 0; Rückgängig holt beides.
+  var s5 = S.neuesSpiel(["A", "B"]);
+  s5.spieler[0].blatt.kniffel = 50;
+  s5.spieler[0].blatt.extraKniffel = 2;
+  S.streichen(s5, 0, "kniffel");
+  pruefe("Kniffel gestrichen: extraKniffel 0", 0, s5.spieler[0].blatt.extraKniffel);
+  S.ruegaengig(s5);
+  pruefe("Rückgängig: Kniffel wieder 50", 50, s5.spieler[0].blatt.kniffel);
+  pruefe("Rückgängig: extraKniffel wieder 2", 2, s5.spieler[0].blatt.extraKniffel);
+  // Leeren von Kniffel setzt ebenfalls zurück.
+  S.leeren(s5, 0, "kniffel");
+  pruefe("Kniffel geleert: extraKniffel 0", 0, s5.spieler[0].blatt.extraKniffel);
+
+  // Zug wechseln per Kopfantipp, mit Verlauf.
+  var s6 = S.neuesSpiel(["A", "B", "C"]);
+  pruefe("wechsleZug: klappt", true, S.wechsleZug(s6, 2));
+  pruefe("wechsleZug: C ist am Zug", 2, s6.amZug);
+  pruefe("wechsleZug: Verlaufstext", "C ist am Zug", s6.verlauf[0].text);
+  pruefe("wechsleZug auf denselben: false", false, S.wechsleZug(s6, 2));
+  S.ruegaengig(s6);
+  pruefe("Rückgängig: A ist wieder am Zug", 0, s6.amZug);
+
+  // Speichern und Laden ergeben denselben Stand.
+  var s7 = S.neuesSpiel(["Anna", "Ben"]);
+  S.eintragen(s7, 0, "einser", 4);
+  S.streichen(s7, 1, "kniffel");
+  pruefe("speichere: klappt", true, S.speichere(s7, P));
+  var geladen = S.lade(P);
+  pruefe("laden: Status ok", "ok", geladen.status);
+  pruefe("laden: gleiche Namen", "Anna,Ben",
+    geladen.zustand.spieler.map(function (x) { return x.name; }).join(","));
+  pruefe("laden: gleicher Wert", 4, geladen.zustand.spieler[0].blatt.einser);
+  pruefe("laden: gleiche gestrichene Felder", 0, geladen.zustand.spieler[1].blatt.kniffel);
+  pruefe("laden: gleicher Zug", geladen.zustand.amZug, s7.amZug);
+  pruefe("laden: gleicher Verlauf", s7.verlauf.length, geladen.zustand.verlauf.length);
+  pruefe("laden: gleicher Verlaufstext", s7.verlauf[1].text, geladen.zustand.verlauf[1].text);
+
+  // Kaputter Text und version 2 werden abgelehnt und unter defekt aufbewahrt.
+  window.localStorage.setItem(P, "kein json {");
+  pruefe("kaputter Text: Status defekt", "defekt", S.lade(P).status);
+  pruefe("kaputter Text: unter defekt aufbewahrt", "kein json {",
+    window.localStorage.getItem(P + "-defekt"));
+  pruefe("kaputter Text: Schlüssel geleert", null, window.localStorage.getItem(P));
+  window.localStorage.setItem(P, JSON.stringify({ version: 2, spieler: [], amZug: 0, verlauf: [] }));
+  pruefe("version 2: Status defekt", "defekt", S.lade(P).status);
+  pruefe("leer: Status leer", "leer", S.lade("kniffel-gibt-es-nicht").status);
+
+  // ---------- Nachbesserung Auftrag 3a-1: K7 bis K10 ----------
+  // K7: istSpielVoll ist nur true, wenn ALLE Spieler voll sind.
+  var s8 = S.neuesSpiel(["A", "B"]);
+  K.FELDER.forEach(function (f) { s8.spieler[0].blatt[f] = 1; });   // A voll, B leer
+  pruefe("K7: ein Spieler voll, ein Spieler leer -> false", false, S.istSpielVoll(s8));
+  K.FELDER.forEach(function (f) { s8.spieler[1].blatt[f] = 1; });   // jetzt beide voll
+  pruefe("K7: alle Spieler voll -> true", true, S.istSpielVoll(s8));
+
+  // K8: Kniffel über die Würfeleingabe zu 0 setzt die weiteren Kniffel auf 0.
+  var s9 = S.neuesSpiel(["A", "B"]);
+  s9.spieler[0].blatt.kniffel = 50;
+  s9.spieler[0].blatt.extraKniffel = 1;
+  S.wurfEintragen(s9, 0, "kniffel", [1, 2, 3, 4, 6]);
+  pruefe("K8: Wurf ohne Kniffel ins Feld Kniffel -> 0", 0, s9.spieler[0].blatt.kniffel);
+  pruefe("K8: weitere Kniffel dabei auf 0", 0, s9.spieler[0].blatt.extraKniffel);
+  S.ruegaengig(s9);
+  pruefe("K8: Rückgängig holt Kniffel 50 zurück", 50, s9.spieler[0].blatt.kniffel);
+  pruefe("K8: Rückgängig holt extraKniffel 1 zurück", 1, s9.spieler[0].blatt.extraKniffel);
+
+  // K9: ein weiterer Kniffel zählt nur in einem anderen Feld, nicht in Kniffel selbst.
+  var s10 = S.neuesSpiel(["A", "B"]);
+  s10.spieler[0].blatt.kniffel = 50;
+  s10.spieler[0].blatt.extraKniffel = 1;
+  S.wurfEintragen(s10, 0, "kniffel", [5, 5, 5, 5, 5]);
+  pruefe("K9: weiterer Kniffel in Kniffel selbst zählt nicht", 1, s10.spieler[0].blatt.extraKniffel);
+  pruefe("K9: Kniffel bleibt 50", 50, s10.spieler[0].blatt.kniffel);
+
+  // K10: lade prüft die Feldwerte.
+  function standMitWert(feld, wert) {
+    var blatt = K.leeresBlatt();
+    blatt[feld] = wert;
+    return JSON.stringify({
+      version: 1,
+      spieler: [{ name: "A", blatt: blatt }, { name: "B", blatt: K.leeresBlatt() }],
+      amZug: 0, verlauf: [], gestartet: "", letzteNamen: ["A", "B"]
+    });
+  }
+  window.localStorage.setItem(P, standMitWert("einser", "abc"));
+  pruefe("K10: einser 'abc' -> defekt", "defekt", S.lade(P).status);
+  window.localStorage.setItem(P, standMitWert("einser", 7));
+  pruefe("K10: einser 7 (nicht erlaubt) -> defekt", "defekt", S.lade(P).status);
+  window.localStorage.setItem(P, standMitWert("einser", 3));
+  pruefe("K10: einser 3 (erlaubt) -> ok", "ok", S.lade(P).status);
+  window.localStorage.setItem(P, (function () {
+    var daten = JSON.parse(standMitWert("einser", 3));
+    daten.spieler[0].blatt.extraKniffel = -1;
+    return JSON.stringify(daten);
+  })());
+  pruefe("K10: extraKniffel -1 -> defekt", "defekt", S.lade(P).status);
+
+  // ---------- Auftrag 3b: Schrift (Kritzeln mit dem Pencil) ----------
+  // Spiel.lies(feld, text) liest den von der Handschrifterkennung
+  // erkannten Text und prüft ihn gegen das Feld.
+  function liesArt(feld, text) { return S.lies(feld, text).art; }
+  function liesWert(feld, text) { return S.lies(feld, text).wert; }
+
+  pruefe('lies("fullhouse", "25") -> ok 25', "ok", liesArt("fullhouse", "25"));
+  pruefe('lies("fullhouse", "25") wert 25', 25, liesWert("fullhouse", "25"));
+  pruefe('lies("chance", "2S") -> ok 25 (S wird zu 5)', "ok", liesArt("chance", "2S"));
+  pruefe('lies("chance", "2S") wert 25', 25, liesWert("chance", "2S"));
+  pruefe('lies("zweier", " 1 0 ") -> ok 10', "ok", liesArt("zweier", " 1 0 "));
+  pruefe('lies("zweier", " 1 0 ") wert 10', 10, liesWert("zweier", " 1 0 "));
+  pruefe('lies("zweier", "10.") -> ok 10', "ok", liesArt("zweier", "10."));
+  pruefe('lies("zweier", "10.") wert 10', 10, liesWert("zweier", "10."));
+  pruefe('lies("einser", "o") -> gestrichen (o wird zu 0)', "gestrichen", liesArt("einser", "o"));
+  pruefe('lies("einser", "00") -> gestrichen', "gestrichen", liesArt("einser", "00"));
+  pruefe('lies("einser", "O") -> gestrichen (O wird zu 0)', "gestrichen", liesArt("einser", "O"));
+  pruefe('lies("einser", "D") -> gestrichen (D wird zu 0)', "gestrichen", liesArt("einser", "D"));
+  pruefe('lies("einser", "Q") -> gestrichen (Q wird zu 0)', "gestrichen", liesArt("einser", "Q"));
+  pruefe('lies("einser", "-") -> gestrichen', "gestrichen", liesArt("einser", "-"));
+  pruefe('lies("einser", "0") -> gestrichen', "gestrichen", liesArt("einser", "0"));
+  pruefe('lies("fuenfer", "7") -> nein 7', "nein", liesArt("fuenfer", "7"));
+  pruefe('lies("fuenfer", "7") wert 7', 7, liesWert("fuenfer", "7"));
+  pruefe('lies("chance", "abc") -> unklar', "unklar", liesArt("chance", "abc"));
+  pruefe('lies("chance", "") -> leer', "leer", liesArt("chance", ""));
+  pruefe('lies("chance", "123") -> unklar', "unklar", liesArt("chance", "123"));
+  pruefe('lies("einser", "l") -> ok 1 (l wird zu 1)', "ok", liesArt("einser", "l"));
+  pruefe('lies("einser", "l") wert 1', 1, liesWert("einser", "l"));
+  pruefe('lies("einser", "   ") -> leer', "leer", liesArt("einser", "   "));
+  pruefe('lies("einser", "–") -> gestrichen', "gestrichen", liesArt("einser", "–"));
+  pruefe('lies("einser", "×") -> gestrichen', "gestrichen", liesArt("einser", "×"));
+  pruefe('lies("zweier", "12") -> nein 12 (12 ist bei Zweier nicht erlaubt)', "nein", liesArt("zweier", "12"));
+  pruefe('lies("zweier", "12") wert 12', 12, liesWert("zweier", "12"));
+  pruefe('lies("zweier", "10") -> ok 10', "ok", liesArt("zweier", "10"));
+  pruefe('lies("zweier", "10") wert 10', 10, liesWert("zweier", "10"));
+  pruefe('lies("fullhouse", "30") -> nein 30', "nein", liesArt("fullhouse", "30"));
+  pruefe('lies("kniffel", "50") -> ok 50', "ok", liesArt("kniffel", "50"));
+  pruefe('lies("chance", "g9") -> nein 99 (g wird zu 9, 99 nicht erlaubt)', "nein", liesArt("chance", "g9"));
+  pruefe('lies("chance", "g9") wert 99', 99, liesWert("chance", "g9"));
+  pruefe('lies("einser", "d") -> unklar (d bleibt d)', "unklar", liesArt("einser", "d"));
+  pruefe('lies("einser", "i") -> ok 1 (i wird zu 1)', "ok", liesArt("einser", "i"));
+  pruefe('lies("einser", "z") -> ok 2 (z wird zu 2)', "ok", liesArt("einser", "z"));
+  pruefe('lies("einser", "s") -> ok 5 (s wird zu 5)', "ok", liesArt("einser", "s"));
+  pruefe('lies("einser", "b") -> nein 6 (6 ist bei Einser nicht erlaubt)', "nein", liesArt("einser", "b"));
+  pruefe('lies("einser", "B") -> nein 8 (8 ist bei Einser nicht erlaubt)', "nein", liesArt("einser", "B"));
+  pruefe('lies("einser", "q") -> nein 9 (9 ist bei Einser nicht erlaubt)', "nein", liesArt("einser", "q"));
+  pruefe('lies("einser", "g") -> nein 9 (9 ist bei Einser nicht erlaubt)', "nein", liesArt("einser", "g"));
+  pruefe('lies("einser", "g") wert 9', 9, liesWert("einser", "g"));
+  pruefe('lies("einser", "G") -> nein 6 (6 ist bei Einser nicht erlaubt)', "nein", liesArt("einser", "G"));
+  pruefe('lies("chance", "b") -> ok 6 (b wird zu 6)', "ok", liesArt("chance", "b"));
+  pruefe('lies("chance", "B") -> ok 8 (B wird zu 8)', "ok", liesArt("chance", "B"));
+  pruefe('lies("chance", "q") -> ok 9 (q wird zu 9)', "ok", liesArt("chance", "q"));
+  pruefe('lies("chance", "g") -> ok 9 (g wird zu 9)', "ok", liesArt("chance", "g"));
+  pruefe('lies("chance", "g") wert 9', 9, liesWert("chance", "g"));
+  pruefe('lies("chance", "G") -> ok 6 (G wird zu 6)', "ok", liesArt("chance", "G"));
+  pruefe('lies("einser", "x") -> gestrichen', "gestrichen", liesArt("einser", "x"));
+  pruefe('lies("einser", "|") -> gestrichen', "gestrichen", liesArt("einser", "|"));
+  pruefe('lies("einser", "_") -> gestrichen', "gestrichen", liesArt("einser", "_"));
+  pruefe('lies("einser", "/") -> gestrichen', "gestrichen", liesArt("einser", "/"));
+  pruefe('lies("einser", "\\\\") -> gestrichen', "gestrichen", liesArt("einser", "\\"));
+  pruefe('lies("einser", "—") -> gestrichen', "gestrichen", liesArt("einser", "—"));
+  pruefe('lies("einser", "X") -> gestrichen', "gestrichen", liesArt("einser", "X"));
+
+  // ---------- Nachbesserung 3b-1: K14 (g gehört zu 9) ----------
+  // Eine geschriebene 9 sieht aus wie ein g: g und q werden zu 9, b und G zu 6, B zu 8.
+  pruefe('K14: lies("dreier", "g") -> ok 9', "ok", liesArt("dreier", "g"));
+  pruefe('K14: lies("dreier", "g") wert 9', 9, liesWert("dreier", "g"));
+  pruefe('K14: lies("chance", "2g") -> ok 29', "ok", liesArt("chance", "2g"));
+  pruefe('K14: lies("chance", "2g") wert 29', 29, liesWert("chance", "2g"));
+  pruefe('K14: lies("sechser", "b") -> ok 6', "ok", liesArt("sechser", "b"));
+  pruefe('K14: lies("sechser", "b") wert 6', 6, liesWert("sechser", "b"));
+
+  // ---------- Auftrag 3d: Haken mit dem Pencil ----------
+  // Full House (25), Kleine Straße (30), Große Straße (40) und Kniffel (50)
+  // haben feste Punkte: ein kurzes Zeichen ohne Ziffer (1 oder 2 Zeichen,
+  // keine Ziffer 0–9) ist dort ein Haken und trägt die festen Punkte ein.
+  function liesHaken(feld, text) { return S.lies(feld, text).haken === true; }
+
+  pruefe('Haken: lies("fullhouse", "V") -> ok 25 haken true', "ok", liesArt("fullhouse", "V"));
+  pruefe('Haken: lies("fullhouse", "V") wert 25', 25, liesWert("fullhouse", "V"));
+  pruefe('Haken: lies("fullhouse", "V") haken true', true, liesHaken("fullhouse", "V"));
+  pruefe('Haken: lies("kleinestrasse", "✓") -> ok 30', "ok", liesArt("kleinestrasse", "✓"));
+  pruefe('Haken: lies("kleinestrasse", "✓") wert 30', 30, liesWert("kleinestrasse", "✓"));
+  pruefe('Haken: lies("grossestrasse", "R") -> ok 40', "ok", liesArt("grossestrasse", "R"));
+  pruefe('Haken: lies("grossestrasse", "R") wert 40', 40, liesWert("grossestrasse", "R"));
+  pruefe('Haken: lies("kniffel", "v") -> ok 50', "ok", liesArt("kniffel", "v"));
+  pruefe('Haken: lies("kniffel", "v") wert 50', 50, liesWert("kniffel", "v"));
+  pruefe('Haken: lies("kniffel", "✔️") -> ok 50', "ok", liesArt("kniffel", "✔️"));
+  pruefe('Haken: lies("kniffel", "✔️") wert 50', 50, liesWert("kniffel", "✔️"));
+  pruefe('Haken: lies("fullhouse", "ok") -> ok 25 (2 Zeichen ohne Ziffer)', "ok", liesArt("fullhouse", "ok"));
+  pruefe('Haken: lies("fullhouse", "ok") wert 25', 25, liesWert("fullhouse", "ok"));
+  pruefe('Haken: lies("einser", "V") -> unklar haken true', "unklar", liesArt("einser", "V"));
+  pruefe('Haken: lies("einser", "V") haken true', true, liesHaken("einser", "V"));
+  pruefe('Haken: lies("einser", "d") weiterhin unklar', "unklar", liesArt("einser", "d"));
+  pruefe('Haken: lies("einser", "d") ist ein Haken (unklar, haken true)', true, liesHaken("einser", "d"));
+  pruefe('Haken: lies("fullhouse", "abc") -> unklar ohne haken', "unklar", liesArt("fullhouse", "abc"));
+  pruefe('Haken: lies("fullhouse", "abc") haken nicht true', false, liesHaken("fullhouse", "abc"));
+  pruefe('Haken: lies("fullhouse", "x") bleibt gestrichen', "gestrichen", liesArt("fullhouse", "x"));
+  pruefe('Haken: lies("fullhouse", "S") bleibt nein 5', "nein", liesArt("fullhouse", "S"));
+  pruefe('Haken: lies("fullhouse", "S") wert 5', 5, liesWert("fullhouse", "S"));
+  pruefe('Haken: lies("fullhouse", "30") bleibt nein 30', "nein", liesArt("fullhouse", "30"));
+  pruefe('Haken: lies("fullhouse", "30") wert 30', 30, liesWert("fullhouse", "30"));
+
+  // ---------- Auftrag 3c: Spielende mit Siegerkarte ----------
+  // Spiel.glueckwunsch(namen) liefert die erste Zeile der Siegerkarte.
+  pruefe("glueckwunsch: ein Sieger", "Herzlichen Glückwunsch, Anna!",
+    S.glueckwunsch(["Anna"]));
+  pruefe("glueckwunsch: zwei Sieger", "Herzlichen Glückwunsch, Anna und Ben!",
+    S.glueckwunsch(["Anna", "Ben"]));
+  pruefe("glueckwunsch: drei Sieger", "Herzlichen Glückwunsch, Anna, Ben und Carla!",
+    S.glueckwunsch(["Anna", "Ben", "Carla"]));
+  pruefe("glueckwunsch: ohne Sieger", "Herzlichen Glückwunsch!", S.glueckwunsch([]));
+
+  // Blatt der Prüfhilfe ?fastvoll=1: 173 Punkte plus Chance.
+  function pruefBlattTest(chance) {
+    var b = K.leeresBlatt();
+    b.einser = 3; b.zweier = 6; b.dreier = 9;
+    b.vierer = 12; b.fuenfer = 15; b.sechser = 18;
+    b.dreierpasch = 20; b.viererpasch = 0; b.fullhouse = 25;
+    b.kleinestrasse = 30; b.grossestrasse = 0; b.kniffel = 0;
+    b.chance = chance;
+    return b;
+  }
+  pruefe("Prüfhilfe: Blatt mit chance 10 hat Endsumme 183", 183,
+    K.endsumme(pruefBlattTest(10)));
+  pruefe("Prüfhilfe: Blatt mit chance 11 hat Endsumme 184", 184,
+    K.endsumme(pruefBlattTest(11)));
+
+  // istSpielVoll und ruegaengig am Beispiel der Prüfhilfe.
+  var sv = S.neuesSpiel(["A", "B"]);
+  sv.spieler[0].blatt = pruefBlattTest(10);
+  sv.spieler[1].blatt = pruefBlattTest(11);
+  sv.spieler[1].blatt.chance = null;   // wie ?spieler=2&fastvoll=1
+  sv.amZug = 1;
+  pruefe("Spielende: vor dem letzten Eintrag ist Spiel nicht voll", false, S.istSpielVoll(sv));
+  S.eintragen(sv, 1, "chance", 11);
+  pruefe("Spielende: nach dem letzten Eintrag ist Spiel voll", true, S.istSpielVoll(sv));
+  pruefe("Spielende: ruegaengig klappt", true, S.ruegaengig(sv));
+  pruefe("Spielende: nach ruegaengig ist Spiel nicht mehr voll", false, S.istSpielVoll(sv));
+  pruefe("Spielende: ruegaengig macht chance von B wieder leer", null, sv.spieler[1].blatt.chance);
+
+  // Rangfolge der Prüfhilfe mit Gleichstand: 1, 1, 3.
+  var rangTest = K.rangfolge([
+    { name: "A", blatt: pruefBlattTest(10) },
+    { name: "B", blatt: pruefBlattTest(11) },
+    { name: "C", blatt: pruefBlattTest(11) }
+  ]);
+  pruefe("Spielende: Rangfolge bei Gleichstand 1, 1, 3", "1,1,3",
+    rangTest.map(function (r) { return r.platz; }).join(","));
+  pruefe("Spielende: glueckwunsch passt zur Rangfolge",
+    "Herzlichen Glückwunsch, B und C!",
+    S.glueckwunsch(rangTest.filter(function (r) { return r.platz === 1; })
+      .map(function (r) { return r.name; })));
+
+  // ---------- Auftrag 3e: frühere Spiele und Sicherung ----------
+  function namenVon(eintrag) { return eintrag.spieler.map(function (x) { return x.name; }).join(","); }
+  function kennungen(spiele) { return spiele.map(function (e) { return e.id; }).join(","); }
+  function vollesSpiel(namen, chancen) {
+    var spiel = S.neuesSpiel(namen);
+    spiel.spieler.forEach(function (s, i) { s.blatt = pruefBlattTest(chancen[i]); });
+    return spiel;
+  }
+  pruefOrteLeeren();
+
+  // Kennung: jedes Spiel hat eine, sie bleibt beim Speichern und Laden.
+  var e1 = S.neuesSpiel(["Anna", "Ben"]);
+  pruefe("3e: neuesSpiel hat eine Kennung", "string", typeof e1.id);
+  pruefe("3e: zwei Spiele, zwei Kennungen", true, e1.id !== S.neuesSpiel(["Anna", "Ben"]).id);
+  S.speichere(e1, P);
+  pruefe("3e: Kennung bleibt beim Laden", e1.id, S.lade(P).zustand.id);
+  window.localStorage.setItem(P, standMitWert("einser", 3));
+  var altesSpiel = S.lade(P);
+  pruefe("3e: Spiel ohne Kennung (vor 3e) lädt", "ok", altesSpiel.status);
+  pruefe("3e: Spiel ohne Kennung bekommt eine", "string", typeof altesSpiel.zustand.id);
+  window.localStorage.setItem(P, (function () {
+    var daten = JSON.parse(standMitWert("einser", 3));
+    daten.id = 5;
+    return JSON.stringify(daten);
+  })());
+  pruefe("3e: Kennung als Zahl -> defekt", "defekt", S.lade(P).status);
+  window.localStorage.setItem(P, (function () {
+    var daten = JSON.parse(standMitWert("einser", 3));
+    daten.spieler[0].name = new Array(42).join("x");
+    return JSON.stringify(daten);
+  })());
+  pruefe("3e: Name mit 41 Zeichen -> defekt", "defekt", S.lade(P).status);
+
+  // Archiv: leer, beendetes Spiel merken, nicht doppelt, Korrektur, wieder heraus.
+  pruefe("3e: leeres Archiv: Status ok", "ok", S.archivLesen(P).status);
+  pruefe("3e: leeres Archiv: keine Spiele", 0, S.archivLesen(P).spiele.length);
+  var laufend = S.neuesSpiel(["Anna", "Ben"]);
+  pruefe("3e: laufendes Spiel merken klappt", true, S.archivMerken(laufend, P));
+  pruefe("3e: laufendes Spiel kommt nicht ins Archiv", 0, S.archivLesen(P).spiele.length);
+  pruefe("3e: laufendes Spiel schreibt nichts", null, window.localStorage.getItem(P + "-archiv"));
+
+  var zeit1 = new Date(2026, 11, 20, 20, 0);
+  var zeit2 = new Date(2026, 11, 20, 21, 30);
+  var g1 = vollesSpiel(["Anna", "Ben"], [10, 12]);
+  pruefe("3e: beendetes Spiel merken klappt", true, S.archivMerken(g1, P, zeit1));
+  var ar = S.archivLesen(P).spiele;
+  pruefe("3e: beendetes Spiel steht im Archiv", 1, ar.length);
+  pruefe("3e: Archiv: Kennung", g1.id, ar[0].id);
+  pruefe("3e: Archiv: Endzeit", zeit1.toISOString(), ar[0].ende);
+  pruefe("3e: Archiv: Namen", "Anna,Ben", namenVon(ar[0]));
+  pruefe("3e: Archiv: Endsumme Ben 185", 185, K.endsumme(ar[0].spieler[1].blatt));
+  pruefe("3e: Archiv: Rangfolge Ben vor Anna", "Ben,Anna",
+    K.rangfolge(ar[0].spieler).map(function (r) { return r.name; }).join(","));
+  S.archivMerken(g1, P, zeit2);
+  pruefe("3e: zweimal merken bleibt ein Eintrag", 1, S.archivLesen(P).spiele.length);
+  pruefe("3e: zweimal merken: Endzeit bleibt die erste", zeit1.toISOString(), S.archivLesen(P).spiele[0].ende);
+  S.eintragen(g1, 0, "chance", 20);
+  S.archivMerken(g1, P, zeit2);
+  pruefe("3e: Korrektur erneuert den Eintrag", 20, S.archivLesen(P).spiele[0].spieler[0].blatt.chance);
+  pruefe("3e: Korrektur: Endzeit bleibt", zeit1.toISOString(), S.archivLesen(P).spiele[0].ende);
+  S.leeren(g1, 0, "chance");
+  S.archivMerken(g1, P, zeit2);
+  pruefe("3e: nicht mehr voll: Eintrag entfernt", 0, S.archivLesen(P).spiele.length);
+  S.ruegaengig(g1);
+  S.archivMerken(g1, P, zeit2);
+  pruefe("3e: nach Rückgängig wieder voll: wieder im Archiv", 1, S.archivLesen(P).spiele.length);
+  pruefe("3e: wieder im Archiv: neue Endzeit", zeit2.toISOString(), S.archivLesen(P).spiele[0].ende);
+
+  var g2 = vollesSpiel(["Clara", "Dirk", "Emil"], [11, 11, 10]);
+  S.archivMerken(g2, P, new Date(2026, 11, 21, 18, 0));
+  var g0 = vollesSpiel(["Anna", "Ben"], [30, 10]);
+  S.archivMerken(g0, P, new Date(2026, 11, 19, 19, 0));
+  ar = S.archivLesen(P).spiele;
+  pruefe("3e: drei Spiele im Archiv", 3, ar.length);
+  pruefe("3e: neuestes Spiel zuerst", [g2.id, g1.id, g0.id].join(","), kennungen(ar));
+  pruefe("3e: Gleichstand im Archiv: Plätze 1, 1, 3", "1,1,3",
+    K.rangfolge(ar[0].spieler).map(function (r) { return r.platz; }).join(","));
+
+  // Kaputtes Archiv wird aufbewahrt, nicht gelöscht.
+  var archivVorher = window.localStorage.getItem(P + "-archiv");
+  window.localStorage.setItem(P + "-archiv", "kaputt {");
+  pruefe("3e: kaputtes Archiv: Status defekt", "defekt", S.archivLesen(P).status);
+  pruefe("3e: kaputtes Archiv: aufbewahrt", "kaputt {", window.localStorage.getItem(P + "-archiv-defekt"));
+  pruefe("3e: kaputtes Archiv: Schlüssel geleert", null, window.localStorage.getItem(P + "-archiv"));
+  window.localStorage.setItem(P + "-archiv", archivVorher);
+
+  // Sicherung: hin und zurück, falsche Dateien.
+  var text = S.sicherungText(ar, new Date(2026, 11, 21, 22, 0));
+  var gesichert = S.sicherungLesen(text);
+  pruefe("3e: Sicherung lesen: ok", "ok", gesichert.status);
+  pruefe("3e: Sicherung: dieselben Spiele", kennungen(ar), kennungen(gesichert.spiele));
+  pruefe("3e: Sicherung: dieselben Werte", K.endsumme(ar[1].spieler[0].blatt),
+    K.endsumme(gesichert.spiele[1].spieler[0].blatt));
+  pruefe("3e: Sicherung: Art steht drin", "kniffel-blatt-sicherung", JSON.parse(text).art);
+  pruefe("3e: kein JSON -> falsch", "falsch", S.sicherungLesen("Hallo {").status);
+  pruefe("3e: andere Datei -> falsch", "falsch",
+    S.sicherungLesen(JSON.stringify({ art: "etwas", version: 1, spiele: [] })).status);
+  pruefe("3e: Version 2 -> falsch", "falsch",
+    S.sicherungLesen(JSON.stringify({ art: "kniffel-blatt-sicherung", version: 2, spiele: [] })).status);
+  pruefe("3e: leere Sicherung ist ok", "ok",
+    S.sicherungLesen(JSON.stringify({ art: "kniffel-blatt-sicherung", version: 1, spiele: [] })).status);
+  function sicherungMit(aendern) {
+    var daten = JSON.parse(text);
+    aendern(daten.spiele[0]);
+    return S.sicherungLesen(JSON.stringify(daten)).status;
+  }
+  pruefe("3e: einser 7 in der Sicherung -> falsch", "falsch",
+    sicherungMit(function (e) { e.spieler[0].blatt.einser = 7; }));
+  pruefe("3e: nicht volles Spiel in der Sicherung -> falsch", "falsch",
+    sicherungMit(function (e) { e.spieler[0].blatt.chance = null; }));
+  pruefe("3e: ein Spieler in der Sicherung -> falsch", "falsch",
+    sicherungMit(function (e) { e.spieler = e.spieler.slice(0, 1); }));
+  pruefe("3e: ohne Endzeit -> falsch", "falsch",
+    sicherungMit(function (e) { e.ende = "gestern"; }));
+  pruefe("3e: ohne Kennung -> falsch", "falsch",
+    sicherungMit(function (e) { delete e.id; }));
+  pruefe("3e: fremde Felder werden weggelassen", undefined,
+    S.sicherungLesen((function () {
+      var daten = JSON.parse(text);
+      daten.spiele[0].spieler[0].blatt.extraFeld = 99;
+      return JSON.stringify(daten);
+    })()).spiele[0].spieler[0].blatt.extraFeld);
+
+  // Zusammenführen: nur fehlende Spiele kommen dazu, vorhandene bleiben.
+  var nurG0 = ar.filter(function (e) { return e.id === g0.id; });
+  var zusammen = S.archivZusammenfuehren(nurG0, gesichert.spiele);
+  pruefe("3e: zusammenführen: 2 neu", 2, zusammen.neu);
+  pruefe("3e: zusammenführen: 1 schon da", 1, zusammen.schonDa);
+  pruefe("3e: zusammenführen: neuestes zuerst", kennungen(ar), kennungen(zusammen.spiele));
+  var geaendert = JSON.parse(JSON.stringify(gesichert.spiele));
+  geaendert[2].spieler[0].blatt.chance = 5;
+  var zusammen2 = S.archivZusammenfuehren(ar, geaendert);
+  pruefe("3e: vorhandenes Spiel bleibt, wie es ist", 30,
+    zusammen2.spiele.filter(function (e) { return e.id === g0.id; })[0].spieler[0].blatt.chance);
+  pruefe("3e: alles schon da: 0 neu", 0, zusammen2.neu);
+  var doppelt = S.archivZusammenfuehren([], [ar[0], ar[0]]);
+  pruefe("3e: doppelte Kennung in der Datei zählt einmal", 1, doppelt.spiele.length);
+  pruefe("3e: archivSpeichern klappt", true, S.archivSpeichern(P, zusammen.spiele));
+  pruefe("3e: archivSpeichern: wieder lesbar", kennungen(ar), kennungen(S.archivLesen(P).spiele));
+  pruefe("3e: Dateiname mit Datum", "kniffel-sicherung-2026-12-21.json",
+    S.sicherungDateiname(new Date(2026, 11, 21, 0, 5)));
+  pruefe("3e: Dateiname im Januar", "kniffel-sicherung-2027-01-06.json",
+    S.sicherungDateiname(new Date(2027, 0, 6, 9, 0)));
+
+  // ---------- Auftrag 4: Weihnachtszeit, wer führt, Bonus-Zeile ----------
+  pruefe("4: 30. November keine Weihnachtszeit", false, S.istWeihnachtszeit(new Date(2026, 10, 30, 23, 59)));
+  pruefe("4: 1. Dezember Weihnachtszeit", true, S.istWeihnachtszeit(new Date(2026, 11, 1, 0, 0)));
+  pruefe("4: 24. Dezember Weihnachtszeit", true, S.istWeihnachtszeit(new Date(2026, 11, 24, 18, 0)));
+  pruefe("4: 31. Dezember Weihnachtszeit", true, S.istWeihnachtszeit(new Date(2026, 11, 31, 23, 59)));
+  pruefe("4: 6. Januar noch Weihnachtszeit", true, S.istWeihnachtszeit(new Date(2027, 0, 6, 22, 0)));
+  pruefe("4: 7. Januar keine Weihnachtszeit", false, S.istWeihnachtszeit(new Date(2027, 0, 7, 0, 0)));
+  pruefe("4: Juli keine Weihnachtszeit", false, S.istWeihnachtszeit(new Date(2027, 6, 15, 12, 0)));
+
+  var f4 = S.neuesSpiel(["Anna", "Ben", "Cem"]);
+  pruefe("4: Spielbeginn: niemand führt", [], S.fuehrende(f4));
+  f4.spieler[1].blatt.einser = 3;
+  pruefe("4: Ben führt mit 3", [1], S.fuehrende(f4));
+  f4.spieler[2].blatt.chance = 3;
+  pruefe("4: Gleichstand: Ben und Cem führen", [1, 2], S.fuehrende(f4));
+  f4.spieler[0].blatt.kniffel = 50;
+  pruefe("4: Anna führt mit 50", [0], S.fuehrende(f4));
+  f4.spieler[0].blatt.kniffel = 0;
+  pruefe("4: Gestrichen zählt nicht: wieder Ben und Cem", [1, 2], S.fuehrende(f4));
+
+  var b4 = K.leeresBlatt();
+  pruefe("4: Bonus leer: offen", "offen", S.bonusStand(b4).art);
+  pruefe("4: Bonus leer: noch 63", 63, S.bonusStand(b4).noch);
+  b4.einser = 3; b4.zweier = 6; b4.dreier = 9;
+  pruefe("4: Bonus nach 18 Punkten: noch 45", 45, S.bonusStand(b4).noch);
+  b4.vierer = 12; b4.fuenfer = 15; b4.sechser = 18;
+  pruefe("4: Bonus genau 63: erreicht", "erreicht", S.bonusStand(b4).art);
+  b4.sechser = 12;
+  pruefe("4: Oben voll mit 57: verpasst", "verpasst", S.bonusStand(b4).art);
+  var b5 = K.leeresBlatt();
+  b5.zweier = 0; b5.dreier = 0; b5.vierer = 0; b5.fuenfer = 0; b5.sechser = 6;
+  pruefe("4: Nur Einser frei, 6 Punkte: schon verpasst", "verpasst", S.bonusStand(b5).art);
+  var b6 = K.leeresBlatt();
+  b6.einser = 0; b6.zweier = 0; b6.dreier = 0;
+  pruefe("4: Vierer, Fünfer, Sechser frei: 75 möglich, offen", "offen", S.bonusStand(b6).art);
+  b6.vierer = 8;
+  pruefe("4: dann 8 Vierer: 63 genau möglich, offen", "offen", S.bonusStand(b6).art);
+  b6.fuenfer = 20;
+  pruefe("4: dann 20 Fünfer: 58 möglich, verpasst", "verpasst", S.bonusStand(b6).art);
+
+  // Zum Schluss: Prüforte leeren; das Familienspiel ist unberührt.
+  pruefOrteLeeren();
+  pruefe("Familienspiel und frühere Spiele sind unberührt", JSON.stringify(familieVorher),
+    JSON.stringify(FAMILIEN_ORTE.map(liesOrt)));
+
+  // ---------- Ergebnis anzeigen ----------
+  var anzeige = document.getElementById("ergebnis");
+  var liste = document.getElementById("fehlliste");
+  if (fehlgeschlagen.length === 0) {
+    anzeige.textContent = "Alle " + pruefungen + " Prüfungen bestanden";
+    anzeige.className = "ok";
+  } else {
+    anzeige.textContent = fehlgeschlagen.length + " von " + pruefungen + " Prüfungen fehlgeschlagen";
+    anzeige.className = "fehler";
+    fehlgeschlagen.forEach(function (f) {
+      var li = document.createElement("li");
+      li.textContent = f.beschreibung + " – erwartet: " + f.erwartet + ", erhalten: " + f.erhalten;
+      liste.appendChild(li);
+    });
+  }
+})();
+</script>
+</body>
+</html>
